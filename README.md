@@ -1,73 +1,114 @@
-# React + TypeScript + Vite
+# AI Lead Qualification Workflow (n8n Playground)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A lightweight automation playground exploring how AI can be integrated into workflow orchestration using **n8n as an orchestration layer**.
 
-Currently, two official plugins are available:
+This project demonstrates how external LLM APIs can be combined with conditional logic to build real-time decision pipelines.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## What it does
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Accepts inbound lead data via webhook (`name`, `company`)
+- Enriches input using an LLM (via OpenRouter)
+- Generates:
+  - Lead quality score (1–10)
+  - Personalized outreach message
+- Parses structured JSON responses from the model
+- Routes leads using conditional logic:
+  - 🔥 High-value leads
+  - 🧊 Low-priority leads
+- Handles external API failures with graceful fallback responses
+- Displays results via a minimal React UI
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Architecture
+```text
+Webhook → HTTP (LLM API) → Parse JSON → IF (score) → Response
+                ↘ (error) → fallback
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+---
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## ⚙️ Tech Stack
+
+- **n8n** — workflow orchestration
+- **OpenRouter** — LLM API (free models)
+- **React + Vite + Tailwind** — frontend UI
+
+---
+
+## Demo (Local)
+
+### 1. Run n8n
+
+```bash
+npx n8n
 ```
+
+Activate the workflow and note the production webhook:
+```text
+http://localhost:5678/webhook/text
+```
+
+### 2. Run frontend
+```bash
+npm install
+npm run dev
+```
+
+### 3. Test
+
+Enter:
+
+Name
+
+Company
+
+Click Qualify Lead to trigger the workflow.
+---
+## Workflow
+
+The full n8n workflow is included:
+```text
+workflow.json
+```
+
+Import it into n8n to reproduce the setup.
+---
+## Example Output
+```json
+{
+  "status": "HOT_LEAD",
+  "message": "🔥 HIGH VALUE LEAD\n\nHey Paarth, let's chat about Google's next big thing!"
+}
+```
+---
+## Key Concepts Explored
+
+- Using **n8n as an orchestration layer**
+- Integrating external APIs via HTTP nodes
+- Prompt engineering for structured JSON outputs
+- Parsing and validating LLM responses
+- Conditional routing (IF nodes)
+- Graceful degradation when APIs fail
+
+---
+## Why do this?
+
+This project was built to explore how AI can be embedded into automation workflows for real-time decision-making.
+
+Instead of treating LLMs as standalone tools, this focuses on:
+- integrating them into pipelines
+- enforcing structured outputs
+- routing decisions programmatically
+
+The goal was to understand how tools like n8n can act as a bridge between APIs, logic, and AI systems.
+
+Curiosity :)
+  
+---
+## 📌 Notes
+
+This is a sandbox / playground project and not intended for production use.
