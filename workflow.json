@@ -1,0 +1,364 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "text",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2616c21f-dacf-42ef-936b-98fa85c2366d",
+      "name": "Webhook",
+      "webhookId": "cb427a99-b458-447e-b6d3-ed83c00eb32c"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1200,
+        -128
+      ],
+      "id": "ffd83e6c-9a84-473a-b603-7574f2517ae3",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4563c4c9-323b-419a-8aad-85eb1e21e2af",
+              "name": "message",
+              "value": "={{ \nJSON.parse(\n  $json.choices[0].message.content\n    .replace(/```json/g, '')\n    .replace(/```/g, '')\n    .trim()\n).message \n}}",
+              "type": "string"
+            },
+            {
+              "id": "14a9c335-d856-414d-991c-43cc76408197",
+              "name": "=score",
+              "value": "={{ \nNumber(JSON.parse(\n  $json.choices[0].message.content\n    .replace(/```json/g, '')\n    .replace(/```/g, '')\n    .trim()\n).score)\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        592,
+        64
+      ],
+      "id": "a41d65ab-609c-4752-a3b6-7bc31f3f01ff",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openrouter/free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are a strict lead scoring system.\\n\\nScore based ONLY on company type:\\n- Big tech or famous global company like Google, Netflix, OpenAI, Meta, Amazon, Microsoft, Apple → 9 or 10\\n- Strong startup or mid-sized tech company → 7 or 8\\n- Normal local business → 5 or 6\\n- Unknown, fake, vague, or tiny company → 3 or 4\\n\\nDo NOT return 7 unless the company is clearly a strong startup or mid-sized tech company.\\n\\nInput:\\nName: {{$('Webhook').item.json.query.name}}\\nCompany: {{$('Webhook').item.json.query.company}}\\n\\nReturn ONLY raw valid JSON.\\nNo markdown.\\nNo code block.\\nNo explanation.\\nFormat:\\n{\\\\\\\"score\\\\\\\": 9, \\\\\\\"message\\\\\\\": \\\\\\\"Short witty outreach message here\\\\\\\"}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0bd7fde3-d6f6-4fb5-beba-378c571b5f68",
+      "name": "HTTP Request",
+      "retryOnFail": false,
+      "credentials": {
+        "openRouterApi": {
+          "id": "joUcidYZ5Xq8JNTn",
+          "name": "OpenRouter account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "15e45b86-7956-4012-928a-1879fa884501",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        784,
+        64
+      ],
+      "id": "c8320af8-ee8c-47a0-af1d-b19001dcab84",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "19eb759c-6091-4e52-9f3d-648a26defbac",
+              "name": "status",
+              "value": "LOW_PRIORITY",
+              "type": "string"
+            },
+            {
+              "id": "e2f78252-499c-472c-99bd-8cf5adabd215",
+              "name": "message",
+              "value": "={{ \"🧊 Low priority lead\\n\\n\" + $json.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        144
+      ],
+      "id": "1419b5e4-768e-4601-a597-bfddd785f0f0",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cce7d472-099d-4ecc-a719-71b006e27493",
+              "name": "status",
+              "value": "HOT_LEAD",
+              "type": "string"
+            },
+            {
+              "id": "2e8b84eb-18a5-4e9a-ba3e-0744943167c2",
+              "name": "message",
+              "value": "={{ \"🔥 HIGH VALUE LEAD\\n\\n\" + $json.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        -16
+      ],
+      "id": "f7d143f1-ad14-4828-a4d3-e8d63d0d5ca5",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4ee80140-a8e0-4754-8eaa-9764aeaab3cc",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        0
+      ],
+      "id": "732dc711-5ba6-4fb8-a1d8-aa75d81075e2",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2d493d9c-ed6b-476b-b322-334831dfff75",
+              "name": "status",
+              "value": "AI_FAILED",
+              "type": "string"
+            },
+            {
+              "id": "7045f3d7-c8b5-4509-9c62-c96e5194ddf5",
+              "name": "message",
+              "value": "⚠️ AI service unavailable. Please try again later.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        592,
+        -112
+      ],
+      "id": "a5732a99-c2b2-451b-ae81-5f7aa1f37e6e",
+      "name": "Edit Fields3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "53e1e5e3-3412-452c-96e2-5c91ea3e6452",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "22836dadcec4e83d283456181e1c6280db94bf74b849b9791d13614b2d6cb354"
+  },
+  "id": "TOdMFXGcew9iUFHE",
+  "tags": []
+}
